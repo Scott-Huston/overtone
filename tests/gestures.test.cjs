@@ -5,8 +5,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const script=fs.readFileSync(require.resolve('../src/gestures.js'),'utf8');
-const {ChordGesture,readGesture,gestureChord}=vm.runInNewContext(
-  script+'\n;({ChordGesture,readGesture,gestureChord})',
+const {ChordGesture,readGesture,gestureChord,ChordRhythm,chordPatterns}=vm.runInNewContext(
+  script+'\n;({ChordGesture,readGesture,gestureChord,ChordRhythm,chordPatterns})',
   {scales:{major:['major',0,2,4,5,7,9,11],minor:['minor',0,2,3,5,7,8,10]},
    NAMES:'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')}
 );
@@ -49,6 +49,14 @@ test('thumb hysteresis is independent per hand and works for a partial count',()
   assert.equal(readGesture(uncertain,1,b),2);
   uncertain[8].x=1.02;
   assert.equal(readGesture(uncertain,1,a),-1);
+});
+test('a relaxed thumb does not block the first one-finger chord',()=>{
+  const memory={},point=hand(1,1,0,1,.2,.32);
+  assert.equal(readGesture(point,1,memory),1);
+  assert.equal(readGesture(hand(1,1,0,1,.2,.75),1,memory),2);
+  assert.equal(readGesture(point,1,memory),2);
+  assert.equal(readGesture(hand(1),1,memory),1);
+  assert.equal(readGesture(hand(2,1,0,1,.2,.32),1,{}),-1);
 });
 test('all seven degrees follow the key, then repeat one octave higher',()=>{
   const chords=(key,family)=>Array.from({length:10},(_,i)=>gestureChord(i+1,key,family));
@@ -132,4 +140,29 @@ test('beat snapping waits for playback and cancels on fist or lost tracking',()=
   g.missing();g.tick(870,5);assert.equal(g.current,0);
   frame(g,4,905,5.2);frame(g,4,1030,5.5);
   g.tick(1040,null);assert.equal(g.current,4);
+});
+test('held chords repeat on the eighth-note grid without a second initial attack',()=>{
+  const r=new ChordRhythm(),guitar=[],piano=[];
+  assert.equal(r.advance(0,120,null),null);
+  for(let i=1;i<=8;i++){
+    const step=r.advance(i*.25,120,null);
+    guitar.push(chordPatterns.guitar[step]);
+    piano.push(chordPatterns.piano[step]);
+    assert.equal(r.advance(i*.25,120,null),null);
+  }
+  assert.deepEqual(guitar,[0,.82,-.51,0,-.63,.86,-.52,1]);
+  assert.deepEqual(piano,[0,.54,0,.78,0,.53,0,1]);
+});
+test('keep time across tempo and transport changes and skip late strokes',()=>{
+  const r=new ChordRhythm();
+  assert.equal(r.advance(0,120,null),null);
+  assert.equal(r.advance(.125,120,null),null);
+  assert.equal(r.advance(.375,60,null),1);
+  assert.equal(r.advance(1,60,null),null); // 125 ms past the intended beat
+  assert.equal(r.advance(1.38,60,null),3);
+  assert.equal(r.advance(1.5,120,0),null); // join an existing beat
+  assert.equal(r.advance(1.755,120,0),7);
+  assert.equal(r.advance(2,120,0),0);
+  assert.equal(r.advance(2.1,120,null),null);
+  assert.equal(r.advance(2.36,120,null),1);
 });

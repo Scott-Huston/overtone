@@ -84,7 +84,7 @@ function instrumentPanel(part){
     }
     if(camera&&!gesturesActive())say(s==='violin'&&slides==='auto'?'Move quickly for a new bow or slowly for a slide.':plucked(s)?'Push forward to pluck again.':'Move a fingertip closer for vibrato.');
   },true);
-  const note=camera&&gesturesActive()?'Try Organ or Cloud pad for sustained chords. For Piano or Guitar, use Space or Nod to repeat the chord.':camera?'For two instruments, choose Split in Free play. Move closer for vibrato. Start higher for a stronger attack on Piano, Flute, Trumpet or Tenor sax. Push to pluck Piano or Guitar again.':backing()?'Hold Shift and press a key to play a chord. The camera keeps its own instrument.':'Play by keyboard or touch. In Camera, choose Split to play chords and melody with your hands.';
+  const note=camera&&gesturesActive()?'Hold a finger count to keep Guitar strumming or Piano playing the beat. Turn off Strum or Repeat to play once. Push closer to strike again.':camera?'For two instruments, choose Split in Free play. Move closer for vibrato. Start higher for a stronger attack on Piano, Flute, Trumpet or Tenor sax. Push to pluck Piano or Guitar again.':backing()?'Hold Shift and press a key to play a chord. The camera keeps its own instrument.':'Play by keyboard or touch. In Camera, choose Split to play chords and melody with your hands.';
   opts.insertAdjacentHTML('beforeend','<p>'+note+'</p>');
 }
 $('sound').onclick=()=>instrumentPanel('keys');
@@ -174,7 +174,7 @@ $('help').onclick=()=>panelOpen('How to play',`
   <h3>Sing over gesture chords</h3>
   <p>In Free play, choose Camera and tap Chords. Raise 1–10 fingers across either or both hands, including outstretched thumbs. Each wrist shows its count. Hold the total briefly to play one chord. Close all visible fingers to mute.</p>
   <p>Choose a key under Scale &amp; range. In C major, counts 1–7 play C, Dm, Em, F, G, Am and B diminished. Counts 8–10 repeat the first three chords an octave higher (↑). Five fingers plus four plays the same high Dm as four plus five.</p>
-  <p>The chords use the seven notes of the key even with pentatonic melody lanes. Minor, minor pentatonic and blues use minor harmony with a major V. Snap waits for the next beat during playback. Muting is immediate. Try Organ or Cloud pad for sustained backing, or use Space or Nod to repeat a piano or guitar chord.</p>
+  <p>The chords use the seven notes of the key even with pentatonic melody lanes. Minor, minor pentatonic and blues use minor harmony with a major V. Snap waits for the next beat during playback. Muting is immediate. Hold the count to keep Guitar strumming or Piano playing on the beat. Set the tempo with BPM, even with drums off. Turn off Strum or Repeat for a single strike. Push your hand toward the camera, press Space or use Nod to play the chord again.</p>
   <h3>Play in the air</h3>
   <p>Allow camera access to play in the air. If you see Tap for sound, tap it once. Keyboard turns off the camera and keeps your loop going. Use the expand button for a larger view.</p>
   <p>Show an open hand, including the wrist. Curl a finger to mute it or close your fist to mute the hand. Move a fingertip toward the camera for more vibrato. Pull it back for a steady pitch. For Guitar and Piano, push forward to pluck again and pull back to reset.</p>
@@ -230,6 +230,10 @@ function layoutGestures(){
     requestAnimationFrame(resize);
   }
   $('gestureGuide').hidden=!on;
+  const guitar=instruments.camera==='guitar';
+  $('gestureRepeat').hidden=!on||!plucked(instruments.camera);
+  $('gestureRepeat').querySelector('span').textContent=guitar?'Strum':'Repeat';
+  $('gestureRepeat').title=guitar?'Automatically strum a held guitar chord in time':'Repeat a held piano chord on each beat';
   $('hint').setAttribute('aria-live',on?'polite':'off');
   if(!on){
     stage.setAttribute('aria-label',stream?'Play with your hands or use the keyboard for backing notes.':'Play by dragging or using the keyboard.');
@@ -255,9 +259,18 @@ function gestureHint(){
   if(n<0)return 'Keep fingers and wrists in view';
   const shape=n+(n===1?' finger':' fingers');
   const chord=gestureChord(n).label;
-  if(n===active)return shape+' · '+chord;
+  if(n===active){
+    const s=instruments.camera;
+    const hint=!repeatChords&&plucked(s)&&reachAmount>0?(s==='guitar'?' · Push to strum':' · Push to repeat'):'';
+    return shape+' · '+chord+hint;
+  }
   return shape+' → '+chord+(gate.due!=null?' on next beat':'');
 }
+$('gestureRepeat').onclick=()=>{
+  repeatChords=!repeatChords;
+  pressed('gestureRepeat',repeatChords);
+  $('gestureRepeat').querySelector('b').textContent=repeatChords?'On':'Off';
+};
 $('gestureSnap').onclick=()=>{
   snapChords=!snapChords;
   pressed('gestureSnap',snapChords);

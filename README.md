@@ -39,7 +39,7 @@ In **Free play**, choose **Camera → Chords**. Raise any combination of fingers
 
 The filled tile shows the active chord. An outlined tile indicates a possible change. **Snap** starts off. Turn it on to wait for the next beat while a beat, loop or jam is running. Zero bypasses Snap. If a hand briefly disappears the current chord can keep playing. Losing tracking entirely for about 170 ms or holding an unclear shape for about 380 ms releases it.
 
-Try **Organ** or **Cloud pad** for sustained backing. Piano and guitar decay naturally. Press **Space** or use **Nod** to strike them again. Changing the shape records the three notes together in a loop.
+Choose **Guitar** as the camera instrument and hold a count for a repeating down-up strum. **Piano** plays a softer pulse on each beat. Both follow the tempo even with the drums off. Turn **Strum** or **Repeat** off for a single attack. Push a hand toward the camera and pull back to strike again, or use **Space** or **Nod**. A fist mutes the chord when the total reaches zero. Strums are recorded in loops and included in WAV exports.
 
 Run the gesture detector, timing and chord tests with `node --test tests/gestures.test.cjs`.
 

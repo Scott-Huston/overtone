@@ -59,7 +59,7 @@ function routeHands(raw,labels,t){
   return arr;
 }
 // Both hands contribute to one chord. Apply dwell and beat snap to the total.
-let gestureState=null,snapChords=false;
+let gestureState=null,snapChords=false,repeatChords=true;
 function gesturesActive(){return mode==='gesture'&&backing()&&!splitActive()}
 function resetGesture(){
   if(!gestureState)return;
@@ -67,15 +67,23 @@ function resetGesture(){
   for(const h of hands)h.counter=null;
   gestureState=null;
 }
-function tickGesture(now){
+function tickGesture(now,push=false){
   if(!gestureState)return;
   const {gate,x,y}=gestureState;
   if(!gesturesActive()||gate.lost(now)){resetGesture();return}
   const canPlay=ac?.state==='running';
   const beatPosition=canPlay&&snapChords&&running?(ac.currentTime-origin)*bpm/60:null;
   gate.tick(now,beatPosition);
-  if(!gate.current||!canPlay)release('f0-gesture');
-  else playGesture(gate.current,x,y);
+  if(!gate.current||!canPlay){release('f0-gesture');return}
+  const u=playGesture(gate.current,x,y);
+  if(!plucked(u.s))return;
+  u.rhythm??=new ChordRhythm();
+  const step=u.rhythm.advance(ac.currentTime,bpm,running?origin:null);
+  // Stop repeating immediately during a fist, dropout or pending change.
+  // One strike per push even when both hands move toward the camera.
+  if(gate.reading!==u.gesture||now-u.lastStrike<140||now-gate.seen>105)return;
+  const stroke=push&&reachAmount>0?1:repeatChords&&step!==null?chordPatterns[u.s][step]:0;
+  if(stroke)playInput(u,true,stroke);
 }
 function followGesture(visible,t,aspect){
   if(gestureState?.gate.lost(t))resetGesture();
@@ -94,7 +102,7 @@ function followGesture(visible,t,aspect){
     gestureState.y=visible.reduce((y,h)=>y+h.state.y,0)/visible.length;
   }
   gestureState.gate.observeHands(counts,t);
-  tickGesture(t);
+  tickGesture(t,visible.some(h=>h.forward&&h.state.counter.count>0));
 }
 function processHands(raw,t,aspect,labels){
   const arr=routeHands(raw,labels,t);

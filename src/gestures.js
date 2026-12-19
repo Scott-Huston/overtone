@@ -32,6 +32,9 @@ function readGesture(h,aspect,memory={}){
     (h[4].y-h[5].y)*(h[5].y-h[17].y))/(width*width);
   if(spread>.42)memory.thumb=true;
   else if(spread<.22)memory.thumb=false;
+  // A first pointing pose often has a slightly relaxed thumb. It only
+  // adds a second finger once it clearly extends beyond the palm.
+  if(memory.thumb==null&&fingers.length===1)memory.thumb=false;
   if(memory.thumb==null)return -1;
   if(memory.thumb)fingers.push(4);
   memory.fingers=fingers;
@@ -85,5 +88,28 @@ class ChordGesture{
       if(beatPosition<this.due)return;
     }
     this.current=n;this.confirmed=now;this.due=null;
+  }
+}
+
+// One bar of eighth notes. Positive strokes brush from low to high,
+// negative ones return more softly. Piano strikes the notes together.
+const chordPatterns={
+  guitar:[1,0,.82,-.51,0,-.63,.86,-.52],
+  piano:[1,0,.54,0,.78,0,.53,0]
+};
+class ChordRhythm{
+  constructor(){this.phase=0}
+  advance(time,tempo,start){
+    const linked=start!=null;
+    const previous=Math.floor(this.phase);
+    if(linked)this.phase=Math.max(0,time-start)*tempo/30;
+    else if(this.linked===false)this.phase+=(time-this.time)*tempo/30;
+    else this.phase=0;
+    const step=Math.floor(this.phase);
+    // The first attack is the chord itself. Never replay missed strokes
+    // on a slow frame or fire twice when the transport changes state.
+    const hit=this.linked===linked&&step>previous&&(this.phase-step)*30/tempo<.08;
+    this.time=time;this.linked=linked;
+    return hit?step%8:null;
   }
 }

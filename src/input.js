@@ -5,7 +5,13 @@ let strikeId=0;
 function applyEvent(b,voices,e,t){
   if(e.op==='drum'){drumHit(b,e.i,t);if(b.c===ac&&(!b.layer||layerLevel(b.layer,route[turnAt(t)])))drumFlash(e.i,t);return}
   const prev=voices.get(e.id);
-  if(e.op==='start'){prev?.end(t,true);voices.set(e.id,tone(b,e,t))}
+  if(e.op==='start'){
+    prev?.end(t,true);
+    // Keep recorder timestamps in order. Apply the string spacing during
+    // live play, loop playback and export, on the same audio clock.
+    const delay=e.strumDelay?clamp(e.strumDelay,0,.04):0;
+    voices.set(e.id,tone(b,e,t+delay));
+  }
   if(e.op==='move')prev?.set(e,t);
   if(e.op==='end'){prev?.end(t,e.fast);voices.delete(e.id)}
 }
@@ -103,8 +109,10 @@ function settleBow(u,t){
 }
 function voiceEvent(u,j,op,m=u.sounds[j]){
   const struck=plucked(u.s);
-  return {op,glide:glideInput(u),bow:u.bowChange&&op==='start',id:u.id+'/'+j,s:u.s,m,v:u.level,x:u.x,y:u.y,
+  const e={op,glide:glideInput(u),bow:u.bowChange&&op==='start',id:u.id+'/'+j,s:u.s,m,v:u.level,x:u.x,y:u.y,
     r:struck?u.r:.34,vib:struck?0:vibratoOf(u.r)};
+  if(u.gesture&&u.s==='guitar'&&op==='start')e.strumDelay=u.upstroke?(2-j)*.010:j*.014;
+  return e;
 }
 function updatePartMix(part='keys'){
   for(const u of playable.values()){
@@ -127,7 +135,7 @@ function releaseVoices(u){
   for(let j=0;j<u.count;j++)emit({op:'end',id:u.id+'/'+j,fast:!!u.gesture});
   u.count=0;
 }
-function playInput(u,strike=false){
+function playInput(u,strike=false,stroke=1){
   const chord=asChord(u),arp=!chord&&!learning&&u.style==='arp';
   const set=pitches(u);
   if(arp&&!strike)return;
@@ -143,7 +151,8 @@ function playInput(u,strike=false){
     }
   }
   if(!newAttack&&plucked(u.s))return;
-  u.level=noteLevel(u);
+  u.level=noteLevel(u)*Math.abs(stroke);
+  if(u.gesture)u.upstroke=stroke<0;
   for(let j=0;j<a.length;j++)emit(voiceEvent(u,j,newAttack?'start':'move',a[j]));
   u.count=a.length;u.sounds=a;
 }
@@ -185,13 +194,18 @@ function input(id,x,y,depth=.34,repluck=false,forcePitch=null,triad=false,degree
 // level. Send the same three voices to the instrument, recorder and export.
 function playGesture(count,x,y){
   const id='f0-gesture';
-  if(playable.get(id)?.gesture===count)return;
+  const held=playable.get(id);
+  if(held?.gesture===count){
+    held.x=x;held.y=y;
+    return held;
+  }
   release(id);
   const harmony=gestureChord(count).notes;
   const u={id,part:'camera',style:'gesture',gesture:count,harmony,triad:true,
     s:instruments.camera,x,y,m:harmony[0],v:.64,r:reachFor(.34),depth:.34,count:0};
   playable.set(id,u);
   playInput(u,true);
+  return u;
 }
 function release(id){
   const u=playable.get(id);if(!u)return;
@@ -245,7 +259,7 @@ function chooseInstrument(part,s){
   for(const u of playable.values()){
     if(u.part!==part)continue;
     u.s=s;u.tipRest=null;u.anchor=null;u.bow=null;u.bowChange=false;
-    if(u.gesture){playInput(u,true);continue}
+    if(u.gesture){u.rhythm=null;playInput(u,true);continue}
     const q=colAt(u.x);
     u.m=u.degree!=null?degreePitch(u.degree):glideInput(u)&&!(s==='violin'&&slides==='auto')?(scale==='smooth'?notes[0]+q:pitchAt(q)):notes[u.i];
     playInput(u,true);
