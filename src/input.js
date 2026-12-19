@@ -7,7 +7,7 @@ function applyEvent(b,voices,e,t){
   const prev=voices.get(e.id);
   if(e.op==='start'){prev?.end(t,true);voices.set(e.id,tone(b,e,t))}
   if(e.op==='move')prev?.set(e,t);
-  if(e.op==='end'){prev?.end(t);voices.delete(e.id)}
+  if(e.op==='end'){prev?.end(t,e.fast);voices.delete(e.id)}
 }
 function emit(e){
   const t=ac.currentTime;
@@ -117,13 +117,14 @@ function updatePartMix(part='keys'){
   }
 }
 function pitches(u){
+  if(u.harmony)return u.harmony;
   if(learning||(!u.triad&&!['chords','arp'].includes(u.style)))return [u.m];
   const sz=scales[scale].length-1;
   if(sz===12)return [u.m,u.m+4,u.m+7,u.m+12];
   return [u.m,ninth(u.i+(sz===5&&ninth(u.i+1)-u.m>=3?1:2)),ninth(u.i+(sz===5?3:4)),u.m+12];
 }
 function releaseVoices(u){
-  for(let j=0;j<u.count;j++)emit({op:'end',id:u.id+'/'+j});
+  for(let j=0;j<u.count;j++)emit({op:'end',id:u.id+'/'+j,fast:!!u.gesture});
   u.count=0;
 }
 function playInput(u,strike=false){
@@ -180,11 +181,24 @@ function input(id,x,y,depth=.34,repluck=false,forcePitch=null,triad=false,degree
   u.lastEvent=ac.currentTime;
   playInput(u,restart);
 }
+// Fixed dynamics keep a singer's arm position from changing the backing
+// level. Send the same three voices to the instrument, recorder and export.
+function playGesture(count,x,y){
+  const id='f0-gesture';
+  if(playable.get(id)?.gesture===count)return;
+  release(id);
+  const harmony=gestureChord(count).notes;
+  const u={id,part:'camera',style:'gesture',gesture:count,harmony,triad:true,
+    s:instruments.camera,x,y,m:harmony[0],v:.64,r:reachFor(.34),depth:.34,count:0};
+  playable.set(id,u);
+  playInput(u,true);
+}
 function release(id){
   const u=playable.get(id);if(!u)return;
   releaseVoices(u);playable.delete(id);
 }
 function releaseHands(part){
+  if(!part||part==='camera')resetGesture();
   for(const [id,u] of playable)if(id.startsWith('f')&&(!part||u.part===part))release(id);
 }
 // keys tracks physical presses. An empty heldChord waits for the first
@@ -213,6 +227,7 @@ function toggleChord(){
 }
 $('holdChord').onclick=toggleChord;
 function quiet(){
+  resetGesture();
   for(const id of [...playable.keys()])release(id);
   keys.clear();pointers.clear();space=false;
   heldChord=null;showHold();
@@ -230,6 +245,7 @@ function chooseInstrument(part,s){
   for(const u of playable.values()){
     if(u.part!==part)continue;
     u.s=s;u.tipRest=null;u.anchor=null;u.bow=null;u.bowChange=false;
+    if(u.gesture){playInput(u,true);continue}
     const q=colAt(u.x);
     u.m=u.degree!=null?degreePitch(u.degree):glideInput(u)&&!(s==='violin'&&slides==='auto')?(scale==='smooth'?notes[0]+q:pitchAt(q)):notes[u.i];
     playInput(u,true);

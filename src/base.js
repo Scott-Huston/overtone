@@ -33,7 +33,7 @@ const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const name=m=>NAMES[(Math.round(m)+120)%12]+(Math.floor(Math.round(m)/12)-1),hz=m=>440*2**((m-69)/12);
 const scales={penta:['major pent.',0,2,4,7,9],mpenta:['minor pent.',0,3,5,7,10],major:['major',0,2,4,5,7,9,11],minor:['minor',0,2,3,5,7,8,10],blues:['blues',0,3,5,6,7,10],chrom:['chromatic',0,1,2,3,4,5,6,7,8,9,10,11],smooth:['continuous',0,1,2,3,4,5,6,7,8,9,10,11]};
 const sounds={velvet:'Velvet keys',cloud:'Cloud pad',theremin:'Theremin',guitar:'Guitar',piano:'Piano',organ:'Organ',flute:'Flute',voice:'Voice',trumpet:'Trumpet',violin:'Violin',sax:'Tenor sax'};
-const modes={fingers:['Every finger','One note per extended finger. Curl to mute.'],duet:['Two voices','One melody per hand. Make a fist to mute.'],chords:['Chords','Play a whole chord with one finger.'],arp:['Arpeggio','Hold a note for a rippling pattern in time with the beat.'],classic:['Classic theremin','Right hand sets pitch, left hand controls volume.']};
+const modes={fingers:['Every finger','One note per extended finger. Curl to mute.'],duet:['Two voices','One melody per hand. Make a fist to mute.'],gesture:['Finger count','Raise 1–10 fingers on camera to choose a chord. Close all fingers to mute.'],chords:['Point chords','Point at a note to play a chord rooted there.'],arp:['Arpeggio','Hold a note for a rippling pattern in time with the beat.'],classic:['Classic theremin','Right hand sets pitch, left hand controls volume.']};
 // Degrees relative to A. The drums keep Z X C V. Use physical codes so
 // Shift chords and punctuation keys work independently of typed characters.
 const homeKeys="ASDFGHJKL;'",highKeys="QWERTYUIOP[]",lowKeys="BNM,./";
@@ -55,7 +55,7 @@ let separate=false;
 function splitActive(){return separate&&backing()}
 function cameraPart(j){return splitActive()?sides[j]:'camera'}
 const sourceOf=id=>id.startsWith('f')?cameraPart(+id[1]):'keys';
-function styleFor(part){return handParts[part]?.style??(splitActive()?'fingers':mode)}
+function styleFor(part){return handParts[part]?.style??(splitActive()||(mode==='gesture'&&part==='keys')?'fingers':mode)}
 function handName(part){return part==='left'?'Left hand':'Right hand'}
 let scale='penta',root=48,width=2,mode='fingers',bpm=96,volume=.56,muted=false,reverb=.32,echo=.22,reachAmount=1,whole=false;
 let notes=[],W=0,H=0,learning=false,game=null,stream=null,tracker=null;
@@ -67,6 +67,7 @@ const colorStops=[[255,141,69],[255,98,92],[239,91,164],[178,116,255],[105,132,2
 function rgb(x){const f=clamp(x)*5.9999,i=Math.floor(f);return colorStops[i].map((v,k)=>Math.round(v+(colorStops[i+1][k]-v)*(f-i))).join(',')}
 const tint=(x,a=1)=>'rgba('+rgb(x)+','+a+')';
 function layout(){
+  layoutGestures();
   const wide=keyboardView()&&wideKeys;
   firstDegree=wide?-lowKeys.length:0;
   if(!learning){
@@ -77,14 +78,18 @@ function layout(){
       u.i=u.degree-firstDegree;u.x=clamp(xAt(u.i));
     }
   }
-  $('scaleName').textContent=learning?'Song notes':NAMES[root%12]+' '+scales[scale][0];
-  $('modeName').textContent=learning?'Melody':modes[mode][0];
+  $('scaleLabel').textContent=gesturesActive()?'Chord key':'Scale';
+  $('scaleName').textContent=learning?'Song notes':NAMES[root%12]+' '+(gesturesActive()?chordKey(scale):scales[scale][0]);
+  $('modeName').textContent=learning?'Melody':modes[stream?mode:styleFor('keys')][0];
   $('soundName').textContent=sounds[instruments.keys];
   $('camSoundName').textContent=sounds[instruments.camera];
   $('sound').hidden=!!stream&&learning;
   const split=splitActive(),tools=$('sound').parentElement;
   $('distribution').hidden=!backing();
-  pressed('together',!split);pressed('apart',split);
+  const chords=mode==='gesture'||mode==='chords';
+  pressed('notesMode',!split&&!chords);
+  pressed('chordsMode',!split&&chords);
+  pressed('apart',split);
   tools.classList.toggle('independent',split);
   $('mode').hidden=split;
   $('camSound').hidden=!stream||split;

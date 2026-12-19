@@ -145,6 +145,7 @@ $('beat').onclick=()=>{
 };
 function clockTick(){
   if(!ac||ac.state!=='running')return;
+  if(gestureState)tickGesture(performance.now());
   const t=ac.currentTime;
   if(!learning)for(const u of playable.values())if(u.bow)settleBow(u,t);
   if(!learning)for(const u of playable.values())if(u.style==='arp'&&u.next<=t){

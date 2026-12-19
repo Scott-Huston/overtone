@@ -109,6 +109,17 @@ function drawHand(h,j,t){
     ctx.beginPath();for(const i of bone)ctx.lineTo(...point(i));ctx.stroke();
   }
   for(let i=0;i<21;i++)dot(...point(i),2.7,color);
+  if(gesturesActive()){
+    const reading=h.counter;
+    if(reading?.count>=0){
+      for(const tip of reading.fingers){dot(...point(tip),6,color);ring(...point(tip),8,1.5,'#fff')}
+    }
+    const x=clamp(wx,15,W-15),y=clamp(wy+16,15,H-15);
+    dot(x,y,13,'#101014ef');ring(x,y,13,1.6,color);
+    ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillStyle=color;
+    ctx.fillText(reading?.count>=0?reading.count:'?',x,y+5);
+    ctx.restore();return;
+  }
   const split=splitActive(),depth=split?h.expression:h.depth;
   ring((cx+wx)/2,(cy+wy)/2,10+depth*23,1.8,t-h.pushed<240?'#fff':color);
   if(split){
@@ -157,6 +168,7 @@ function updateHint(inputs,t){
   if(game)msg=game.t<3?'Get ready · '+Math.ceil(3-game.t):'Play '+(game.sequence.find(n=>n.b>game.t)?name(game.sequence.find(n=>n.b>game.t).p):'✓');
   else if(learning)msg=W<600?'Play each note as it lands':'Play one note at a time as it reaches the line';
   else if(loading)msg=stream?'Preparing hand tracking…':'Allow camera access or choose Keyboard';
+  else if(gesturesActive())msg=gestureHint();
   else if(nearEdge)msg='Move back to fit your hand';
   else if(inputs.length>=3&&inputs.every(fromKeys)&&
           inputs.filter(u=>u.degree>=homeKeys.length).length===1){
@@ -223,7 +235,7 @@ function paint(t){
     chords.dataset.bar=bar;
     [...chords.children].forEach((el,i)=>el.classList.toggle('currentChord',i===bar));
   }
-  for(let i=0;i<notes.length;i++){
+  if(!gesturesActive())for(let i=0;i<notes.length;i++){
     const x=xAt(i)*W,on=playing.has(i),over=!inputs.length&&hover&&Math.round(colAt(crossX))===i;
     const tonic=!learning&&notes[i]%12===root%12;
     $('lanes').children[i]?.classList.toggle('on',on);
@@ -259,7 +271,7 @@ function paint(t){
   }
   if(learning)drawSong(c);
   if(stream)hands.forEach((h,i)=>drawHand(h,i,t));
-  drawPulse(t);for(const u of inputs)if(!stream||!fromKeys(u))drawInput(u,t);
+  drawPulse(t);for(const u of inputs)if(!u.gesture&&(!stream||!fromKeys(u)))drawInput(u,t);
   if(hover&&!inputs.length&&!stream){ring(crossX*W,crossY*H,10,1.5,'#fffd');dot(crossX*W,crossY*H,2.5,'#fff')}
   updateHint(inputs,t);
   if(running||lastStep!==-1){

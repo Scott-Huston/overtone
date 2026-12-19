@@ -227,7 +227,7 @@ function drawMixer(){
 }
 $('jams').onclick=$('status').onclick=()=>{if(!take&&!armed&&!learning)drawMixer()};
 // Keep performance preferences separate from the five scores. Switching
-// songs leaves these alone. Opening the file never starts media capture.
+// songs leaves these alone.
 function rememberSetup(){
   const setup={instruments,handParts,separate,mode,slides,keyLevel,width,wideKeys,whole,nodAction,reachAmount,reverb,echo};
   try{localStorage.setItem(storeKey+'setup',JSON.stringify(setup))}catch{}
@@ -259,7 +259,7 @@ opts.addEventListener('click',e=>{if(e.target.closest('.choice,#swapParts'))reme
 opts.addEventListener('change',e=>{
   if(e.target.matches('#handStyle,#handLevel,#nodAction,#verb,#echo,#sense,#keyTrim,#width,#point,#slides'))rememberSetup();
 });
-for(const id of ['apart','together'])$(id).addEventListener('click',rememberSetup);
+for(const id of ['notesMode','chordsMode','apart'])$(id).addEventListener('click',rememberSetup);
 $('backingLevel').addEventListener('change',rememberSetup);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&panel.open&&$('mixPlay'))drawMixer()});
 loadSetup();loadLastJam();

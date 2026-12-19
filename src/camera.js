@@ -58,6 +58,44 @@ function routeHands(raw,labels,t){
   }else if(cost(arr[0],1)<cost(arr[0],0))arr.unshift(null);
   return arr;
 }
+// Both hands contribute to one chord. Apply dwell and beat snap to the total.
+let gestureState=null,snapChords=false;
+function gesturesActive(){return mode==='gesture'&&backing()&&!splitActive()}
+function resetGesture(){
+  if(!gestureState)return;
+  release('f0-gesture');
+  for(const h of hands)h.counter=null;
+  gestureState=null;
+}
+function tickGesture(now){
+  if(!gestureState)return;
+  const {gate,x,y}=gestureState;
+  if(!gesturesActive()||gate.lost(now)){resetGesture();return}
+  const canPlay=ac?.state==='running';
+  const beatPosition=canPlay&&snapChords&&running?(ac.currentTime-origin)*bpm/60:null;
+  gate.tick(now,beatPosition);
+  if(!gate.current||!canPlay)release('f0-gesture');
+  else playGesture(gate.current,x,y);
+}
+function followGesture(visible,t,aspect){
+  if(gestureState?.gate.lost(t))resetGesture();
+  if(!gestureState&&!visible.length)return;
+  gestureState??={gate:new ChordGesture()};
+  const counts=visible.map(({state,raw})=>{
+    if(!state.counter||t-state.counter.time>170)state.counter={};
+    const counter=state.counter;
+    counter.time=t;
+    counter.count=readGesture(raw,aspect,counter);
+    return counter.count;
+  });
+  if(visible.length){
+    // The midpoint only positions the flash. Neither hand controls pitch.
+    gestureState.x=visible.reduce((x,h)=>x+h.state.x,0)/visible.length;
+    gestureState.y=visible.reduce((y,h)=>y+h.state.y,0)/visible.length;
+  }
+  gestureState.gate.observeHands(counts,t);
+  tickGesture(t);
+}
 function processHands(raw,t,aspect,labels){
   const arr=routeHands(raw,labels,t);
   const active=new Set(), visible=[];
@@ -93,6 +131,7 @@ function processHands(raw,t,aspect,labels){
     visible.push({state,j,forward,struck,style,raw:a.h,size:S,point:state.pts[whole&&!learning&&!splitActive()?9:8]});
   }
   visible.sort((a,b)=>a.state.x-b.state.x);
+  if(gesturesActive()){followGesture(visible,t,aspect);return}
   function send(h,i,pt){
     if(ac?.state!=='running')return;
     const {state,j,forward,struck}=h,id='f'+j+'-'+i,prev=playable.get(id);
@@ -211,7 +250,6 @@ function cameraUI(){
   const active=!!stream||loading;
   document.body.classList.toggle('camera',!!stream);
   cam.setAttribute('aria-busy',String(loading));pressed('cam',active);pressed('keyboard',!active);
-  stage.setAttribute('aria-label',stream?'Play with your hands or use the keyboard for backing notes.':'Play by dragging or using the keyboard.');
   for(const id of ['depth','calibrate','nodPair'])$(id).hidden=!stream||!tracker;
   if(!stream)$('reach').style.width='0%';
   hover=false;centerHint='';updatePartMix();resize();cameraPrompt();

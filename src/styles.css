@@ -370,11 +370,10 @@ body:not(.camera) #sound>svg:first-child,.camera #toneIcon{display:none}
   .camera .tools.split .dial b{font-size:12px}
 }
 dialog a{color:var(--mint)}
-/* Hand routing sits in the control rail, outside the camera image. */
-#distribution{order:-2;display:flex;gap:3px;align-self:stretch;padding:3px;border:1px solid #393940;background:#121216;border-radius:23px;margin:13px 13px 3px}
-#distribution button{height:30px;border-radius:19px;flex:1;padding:0 7px;color:var(--dim);font-size:13px;font-weight:540}
-#distribution button[aria-pressed=true]{background:#39393f;color:var(--fg)}
-#distribution #apart[aria-pressed=true]{background:#a1efda;color:#10211d}
+/* Camera modes stay outside the video, even on a small display. */
+#distribution{order:-2;display:flex;gap:3px;align-self:stretch;padding:3px;border:1px solid #393940;background:#121216;border-radius:23px;margin:12px 9px 3px}
+#distribution button{height:32px;border-radius:19px;flex:1;padding:0 5px;color:var(--dim);font-size:13px;font-weight:540}
+#distribution button[aria-pressed=true]{background:#a1efda;color:#10211d}
 .handDial{order:-1}
 .handMark{display:inline-flex;align-items:center;justify-content:center;font:650 14px system-ui;width:28px;height:28px;flex:none;border:1px solid currentColor;border-radius:50%;color:var(--hand);background:color-mix(in srgb,var(--hand) 9%,transparent)}
 #leftSound,#panel.leftPart{--hand:#ff9d86}
@@ -424,7 +423,7 @@ dialog .handActions .ghost{gap:6px}
 }
 @media(max-width:740px){
  .camera .tools.split #distribution{grid-column:1/-1;margin:6px auto 2px;width:calc(100% - 14px)}
- .camera #distribution button{height:27px}
+ .camera #distribution button{height:32px;font-size:13px}
  .camera .tools.split .dial{height:41px}
  .camera .tools.independent .instrument{grid-column:span 2}
  .camera .tools.independent #scale,.camera .tools.independent #effects{grid-column:span 3}
@@ -436,7 +435,7 @@ dialog .handActions .ghost{gap:6px}
  .camera .tools.independent .instrument>svg:last-child{display:none}
  .camera:has(.tools.split) .loop{margin-top:7px;row-gap:6px;padding-block:9px}
  .camera .tools.split{margin-top:6px}
- body.camera:not(.focus):has(.tools.split) .stage{height:clamp(248px,calc(100svh - 403px),780px)}
+ body.camera:not(.focus):has(.tools.split) .stage{height:clamp(248px,calc(100svh - 408px),780px)}
  .camera .tools.split .instrument small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:380px){
@@ -614,4 +613,44 @@ main:has(#learn[aria-pressed=true]) #holdChord{display:none}
 }
 @media(min-width:741px) and (max-width:1120px){
   .camera #holdChord[aria-pressed=false]{display:none}
+}
+/* Gesture chords replace the pitch ruler with the current key's chord chart. */
+body.camera .stage.conducting{--footer:84px}
+.conducting :is(#lanes,#depth,#calibrate){display:none}
+.conducting #toast{bottom:calc(var(--footer) + 8px)}
+.conducting #camPrompt{bottom:calc(var(--footer) + 10px)}
+#gestureGuide{position:absolute;inset:auto 0 0;height:var(--footer);display:grid;grid-template-columns:minmax(0,850px) 64px 64px;justify-content:center;gap:6px;padding:8px 14px 12px;background:#101014}
+#gestureTiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:inherit}
+.shape,#gestureSnap{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;border:1px solid #ffffff13;background:#1d1d24;border-radius:11px;font-size:13px;line-height:1.15}
+.shape small{font-size:13px;color:#b6b6c3;font-variant-numeric:tabular-nums}
+.shape b{font-size:20px;letter-spacing:-.4px;color:var(--fg)}
+#shape8,#shape9,#shape10{background:#272438}
+#gestureTiles .candidate,#shape0.candidate{border-color:var(--salmon);background:#342320}
+#gestureGuide .shape.sounding{background:#a1efda;color:#0c322b}
+#gestureGuide #shape0.sounding{background:#ffb399;color:#34140c}
+.shape.sounding :is(b,small){color:inherit}
+#gestureSnap{font-size:12px;color:var(--dim)}
+#gestureSnap b,#shape0 b{font-size:15px;color:white}
+#shape0.sounding b{color:inherit}
+#gestureSnap:hover{border-color:#777585}
+#gestureSnap[aria-pressed=true]{border-color:#6fdecf77;background:#15312e;color:var(--mint)}
+@media(max-width:1150px),(max-height:560px){
+ body.camera .stage.conducting{--footer:69px}
+ #gestureGuide{grid-template-columns:minmax(0,830px) 51px 51px;gap:4px;padding:6px 8px 9px}
+ .shape b{font-size:16px}
+}
+@media(max-width:740px){
+ body.camera .stage.conducting{--footer:98px}
+ #gestureGuide{grid-template-columns:minmax(0,1fr) 55px;grid-template-rows:1fr 1fr;gap:4px;padding:5px 6px 7px}
+ #gestureTiles{grid-row:span 2;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .shape,#gestureSnap{gap:1px;border-radius:8px}
+ .shape small,#gestureSnap{font-size:11px}
+ .shape b{font-size:15px}
+ #shape0 b,#gestureSnap b{font-size:14px}
+ .camera .conducting .bar:not(:has(#notice:not([hidden]))) #hint{display:block;position:absolute;top:calc(var(--toolbar) + 5px);left:50%;transform:translateX(-50%);background:#111116da;color:white;font-size:14px;border-radius:14px;padding:4px 10px;line-height:20px;max-width:98%}
+ .camera .tools.split :is(#mode,#scale){padding:0 4px;gap:2px}
+ .camera .tools.split :is(#modeName,#scaleName){font-size:12px;white-space:normal;line-height:1.1;text-align:left}
+}
+@media(max-width:375px){
+ .camera .tools.split :is(#modeName,#scaleName){font-size:11.5px}
 }
