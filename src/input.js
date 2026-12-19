@@ -212,7 +212,8 @@ function chooseInstrument(part,s){
 const stage=$('stage');
 function loc(e){const r=stage.getBoundingClientRect();return [clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height)]}
 stage.onpointerdown=e=>{
-  if(stream||loading||e.target.closest('.bar,button')||e.button>0)return;
+  if(stream||e.target.closest('.bar,button')||e.button>0)return;
+  if(loading)useKeys();
   ensure();e.preventDefault();stage.focus({preventScroll:true});stage.setPointerCapture(e.pointerId);
   const [x,y]=loc(e);
   pointers.set(e.pointerId,true);input('p'+e.pointerId,x,y,e.pointerType==='pen'?e.pressure:.34);

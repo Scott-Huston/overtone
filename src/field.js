@@ -156,6 +156,7 @@ function updateHint(inputs,t){
   $('hint').classList.toggle('warn',nearEdge&&!learning);
   if(game)msg=game.t<3?'Get ready · '+Math.ceil(3-game.t):'Play '+(game.sequence.find(n=>n.b>game.t)?name(game.sequence.find(n=>n.b>game.t).p):'✓');
   else if(learning)msg=W<600?'Play each note as it lands':'Play one note at a time as it reaches the line';
+  else if(loading)msg=stream?'Preparing hand tracking…':'Allow camera access or choose Keyboard';
   else if(nearEdge)msg='Move back to fit your hand';
   else if(splitActive()&&inputs.length){
     const parts=[];
@@ -196,7 +197,7 @@ function updateHint(inputs,t){
 }
 function paint(t){
   requestAnimationFrame(paint);if(!W||document.hidden)return;
-  if(stream&&t-camTime>15){
+  if(stream&&tracker&&t-camTime>15){
     detect(t);if(t-camTime>280)releaseHands();
   }
   if(game)gameTick();playIndicator();

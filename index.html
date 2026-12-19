@@ -11,50 +11,28 @@
 <meta property="og:image" content="https://www.scotthuston.com/overtone/preview.jpg">
 <meta property="og:url" content="https://www.scotthuston.com/overtone/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="src/styles.css">
-<script src="src/startup.js" defer></script>
-<script src="sounds/theremin.js" defer data-bank></script>
-<script src="sounds/kit.js" defer data-bank></script>
-<script src="sounds/bass.js" defer data-bank></script>
-<script src="sounds/fluteHard.js" defer data-bank></script>
-<script src="sounds/voice.js" defer data-bank></script>
-<script src="sounds/flute.js" defer data-bank></script>
-<script src="sounds/trumpet.js" defer data-bank></script>
-<script src="sounds/trumpetHard.js" defer data-bank></script>
-<script src="sounds/velvet.js" defer data-bank></script>
-<script src="sounds/organ.js" defer data-bank></script>
-<script src="sounds/violin.js" defer data-bank></script>
-<script src="sounds/sax.js" defer data-bank></script>
-<script src="sounds/saxHard.js" defer data-bank></script>
-<script src="sounds/cloud.js" defer data-bank></script>
-<script src="sounds/pianoHard.js" defer data-bank></script>
-<script src="sounds/piano.js" defer data-bank></script>
-<script src="sounds/guitar.js" defer data-bank></script>
-<script src="src/base.js" defer></script>
-<script src="src/sampler.js" defer></script>
-<script src="src/audio.js" defer></script>
-<script src="src/input.js" defer></script>
-<script src="src/loop.js" defer></script>
-<script src="src/drums.js" defer></script>
-<script src="src/camera.js" defer></script>
-<script src="src/songs.js" defer></script>
-<script src="src/jam.js" defer></script>
-<script src="src/arrangement.js" defer></script>
-<script src="src/form.js" defer></script>
-<script src="src/field.js" defer></script>
-<script src="src/ui.js" defer></script>
-<script src="src/mixer.js" defer></script>
+<link rel="stylesheet" href="src/styles.css?v=2">
+<script src="audio/starter.js" defer></script>
+<script src="sounds/theremin.js" defer></script>
+<script src="src/startup.js?v=2" defer></script>
+<script src="src/base.js?v=2" defer></script>
+<script src="src/sampler.js?v=2" defer></script>
+<script src="src/audio.js?v=2" defer></script>
+<script src="src/input.js?v=2" defer></script>
+<script src="src/loop.js?v=2" defer></script>
+<script src="src/drums.js?v=2" defer></script>
+<script src="src/camera.js?v=2" defer></script>
+<script src="src/songs.js?v=2" defer></script>
+<script src="src/jam.js?v=2" defer></script>
+<script src="src/arrangement.js?v=2" defer></script>
+<script src="src/form.js?v=2" defer></script>
+<script src="src/field.js?v=2" defer></script>
+<script src="src/ui.js?v=2" defer></script>
+<script src="src/mixer.js?v=2" defer></script>
 </head>
 <body>
-<div id="startup">
-  <img src="icon.svg" alt="" width="66" height="66">
-  <h1>Overtone</h1>
-  <div id="loadMessage" role="status">Loading instruments…</div>
-  <progress aria-label="Instrument loading progress" value="0" max="17"></progress>
-  <a href="./" hidden>Try again</a>
-  <noscript>Turn on JavaScript to play Overtone.</noscript>
-</div>
-<main inert>
+<noscript>Turn on JavaScript to play Overtone.</noscript>
+<main>
 <header>
   <div class="brand"><svg viewBox="0 0 40 40" id="logo" aria-hidden="true"></svg>Overtone<small id="subbrand">Hand theremin</small></div>
   <nav aria-label="Play mode">
@@ -77,8 +55,8 @@
   <div class="bar">
     <div class="sourceLine">
       <div id="sources" role="group" aria-label="Instrument input">
-        <button id="keyboard" aria-pressed="true" title="Play with the keyboard or by touch"><s-icon n="keyboard"></s-icon>Keyboard</button>
-        <button id="cam" aria-pressed="false" title="Play with your hands on camera"><s-icon n="camera"></s-icon><span id="camText">Camera</span></button>
+        <button id="cam" aria-pressed="true" title="Play with your hands on camera"><s-icon n="camera"></s-icon><span id="camText">Camera</span></button>
+        <button id="keyboard" aria-pressed="false" title="Play with the keyboard or by touch"><s-icon n="keyboard"></s-icon>Keyboard</button>
       </div>
     </div>
     <div id="hint"></div>
@@ -89,6 +67,10 @@
       <button id="calibrate" class="icon glass" hidden title="Set neutral hand distance" aria-label="Set neutral hand distance"><s-icon n="target"></s-icon></button>
       <button id="fit" class="icon glass" title="Expand instrument" aria-label="Expand instrument"><s-icon n="fit"></s-icon></button>
     </div>
+  </div>
+  <div id="camPrompt" hidden>
+    <button id="enableSound" hidden><s-icon n="vol"></s-icon>Tap for sound</button>
+    <span id="camState" role="status" hidden></span>
   </div>
   <div id="toast" role="status" hidden></div>
 </section>

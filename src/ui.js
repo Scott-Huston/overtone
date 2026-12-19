@@ -148,7 +148,7 @@ $('help').onclick=()=>panelOpen('How to play',`
   <p>In Free play, use <kbd>B</kbd> through <kbd>/</kbd> for the six bass notes, <kbd>A</kbd> through <kbd>'</kbd> for the middle eleven and <kbd>Q</kbd> through <kbd>]</kbd> for twelve higher notes. Each row goes up from left to right. Z X C V still play drums.</p>
   <p>Choose Scale &amp; range to change the starting octave of the home row. All 29 physical keys work with the camera on, even when the camera shows a smaller range.</p>
   <h3>Play in the air</h3>
-  <p>Use the Camera and Keyboard buttons to switch inputs. Keyboard turns off the camera and keeps your loop going. Use the expand button for a larger view.</p>
+  <p>Allow camera access to play in the air. If you see Tap for sound, tap it once. Keyboard turns off the camera and keeps your loop going. Use the expand button for a larger view.</p>
   <p>Show an open hand, including the wrist. Curl a finger to mute it or close your fist to mute the hand. Move a fingertip toward the camera for more vibrato. Pull it back for a steady pitch. For Guitar and Piano, push forward to pluck again and pull back to reset.</p>
   <p>Tap the target icon to reset hand distance. Turn on Nod and dip your chin to strike all held hand notes. On a keyboard use <kbd>Space</kbd> to add vibrato or re-pluck a held note.</p>
   <h3>Play both parts by hand</h3>
@@ -167,7 +167,7 @@ $('help').onclick=()=>panelOpen('How to play',`
   <h3>Overtone</h3>
   <p>A browser instrument by <a href="https://www.scotthuston.com/projects/overtone/">Scott Huston</a>. <a href="https://github.com/Scott-Huston/overtone" target="_blank" rel="noopener noreferrer">View the source on GitHub</a>.</p>
   <h3>Recorded instruments</h3>
-  <p>The sounds are built in. The recordings were trimmed, tuned and mixed for Overtone. Held sounds use loops or waveforms extracted from the recordings.</p>
+  <p>A small set of recordings plays immediately. Full recordings load as you play. The recordings were trimmed, tuned and mixed for Overtone. Held sounds use loops or waveforms extracted from the recordings.</p>
   <p>Violin, trumpet, flute, the strings in Cloud pad and plucked double bass come from <a href="https://versilian-studios.com/vsco-community/" rel="noopener noreferrer" target="_blank">VSCO 2 Community Edition</a>. The Steinway B grand, pipe organ, TX81Z electric piano, tenor sax and percussion come from the <a href="https://versilian-studios.com/vcsl/" rel="noopener noreferrer" target="_blank">Versilian Community Sample Library</a>. Both libraries are by Versilian Studios and released under CC0.</p>
   <p>Guitar uses the nylon strings of the <a href="https://freepats.zenvoid.org/Guitar/acoustic-guitar.html" rel="noopener noreferrer" target="_blank">Spanish classical guitar</a> recorded by Roberto for FreePats (CC0).</p>
   <p>Voice layers sustained vowels from <a href="https://zenodo.org/records/1442513" rel="noopener noreferrer" target="_blank">VocalSet</a> by J. Wilkins, P. Seetharaman, A. Wahl and B. Pardo (2018), via <a href="https://github.com/mblackman/vocalset-vowel-voicebanks" rel="noopener noreferrer" target="_blank">VocalSet Vowel Voicebanks</a>. Edited and layered under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>.</p>

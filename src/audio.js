@@ -27,8 +27,8 @@ function graph(c,dest){
   return {c,input,width,send,delay,echoOut,kitBus,drums:gain(c,.61,limiter),hits:[0,0,0,0]};
 }
 function ensure(){
-  if(!ac){ac=new AudioContext({latencyHint:'interactive'});master=gain(ac,muted?0:volume,ac.destination);bus=graph(ac,master)}
-  if(ac.state==='suspended')ac.resume();
+  if(!ac){ac=new AudioContext({latencyHint:'interactive'});master=gain(ac,muted?0:volume,ac.destination);bus=graph(ac,master);ac.addEventListener('statechange',cameraPrompt)}
+  if(ac.state==='suspended'||ac.state==='interrupted')ac.resume();
 }
 function tone(b,e,t){
   return e.s==='theremin'?etherVoice(b,e,t):sampledVoice(b,e,t);
@@ -71,6 +71,7 @@ function etherVoice(b,e,t){
   return {set,end};
 }
 function drumHit(b,index,t,power=1,open=false,bassPitch,bassLength){
+  requestBank(index===4?'bass':'kit');
   const c=b.c,src=c.createBufferSource();
   let row,rate=1,level=power;
   if(index===4){

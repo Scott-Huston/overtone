@@ -94,6 +94,7 @@ function processHands(raw,t,aspect,labels){
   }
   visible.sort((a,b)=>a.state.x-b.state.x);
   function send(h,i,pt){
+    if(ac?.state!=='running')return;
     const {state,j,forward,struck}=h,id='f'+j+'-'+i,prev=playable.get(id);
     if(pt[0]<-.08||pt[0]>1.08)return;
     const push=(struck||learning)&&reachAmount>0&&forward&&prev&&t-prev.lastStrike>130;
@@ -166,8 +167,8 @@ function detect(t){
   }catch(e){console.error(e);stopCamera();say('Camera tracking stopped. You can restart it or play by touch.')}
 }
 const modelUrl=(name)=>'https://storage.googleapis.com/mediapipe-models/'+name+'/'+name+'/float16/1/'+name+'.task';
-async function loadModel(isFace){
-  const opts={baseOptions:{modelAssetPath:modelUrl(isFace?'face_landmarker':'hand_landmarker'),delegate:'GPU'},runningMode:'VIDEO',...(isFace?{numFaces:1,minFaceDetectionConfidence:.5}:{numHands:2,minHandDetectionConfidence:.48,minHandPresenceConfidence:.45,minTrackingConfidence:.45})};
+async function loadModel(isFace,bytes){
+  const opts={baseOptions:{...(bytes?{modelAssetBuffer:bytes}:{modelAssetPath:modelUrl('face_landmarker')}),delegate:'GPU'},runningMode:'VIDEO',...(isFace?{numFaces:1,minFaceDetectionConfidence:.5}:{numHands:2,minHandDetectionConfidence:.48,minHandPresenceConfidence:.45,minTrackingConfidence:.45})};
   const type=isFace?vision.FaceLandmarker:vision.HandLandmarker;
   try{return await type.createFromOptions(visionFiles,opts)}catch(e){opts.baseOptions.delegate='CPU';return await type.createFromOptions(visionFiles,opts)}
 }
@@ -191,18 +192,33 @@ let spareHand=null,spareFace=null,retireTimer=null,pendingStream=null;
 function retire(){
   clearTimeout(retireTimer);spareHand?.close();spareFace?.close();spareHand=spareFace=null;
 }
+// Let the browser ask for video immediately. Only fetch tracking assets
+// after permission, and keep the live picture visible during that work.
+let modelDownload;
+function cameraPrompt(){
+  const waiting=!!stream&&ac?.state!=='running';
+  $('camPrompt').hidden=!loading&&!waiting;
+  $('enableSound').hidden=!waiting;
+  $('camState').hidden=!loading;
+  $('camState').textContent=loading?(stream?'Preparing hand tracking…':'Allow camera access or choose Keyboard'):'';
+}
+function unlockCameraSound(){
+  if(stream&&ac?.state!=='running'){ensure();cameraPrompt()}
+}
+$('enableSound').onclick=unlockCameraSound;
+document.addEventListener('click',unlockCameraSound);
 function cameraUI(){
   const active=!!stream||loading;
   document.body.classList.toggle('camera',!!stream);
-  $('camText').textContent=loading?'Starting…':'Camera';
   cam.setAttribute('aria-busy',String(loading));pressed('cam',active);pressed('keyboard',!active);
   stage.setAttribute('aria-label',stream?'Play with your hands or use the keyboard for backing notes.':'Play by dragging or using the keyboard.');
-  for(const id of ['depth','calibrate','nodPair'])$(id).hidden=!stream;
+  for(const id of ['depth','calibrate','nodPair'])$(id).hidden=!stream||!tracker;
   if(!stream)$('reach').style.width='0%';
-  hover=false;centerHint='';updatePartMix();resize();
+  hover=false;centerHint='';updatePartMix();resize();cameraPrompt();
 }
 function stopCamera(warm=false){
   cameraToken++;nodToken++;loading=false;
+  modelDownload?.abort();modelDownload=null;
   for(const s of [stream,pendingStream])s?.getTracks().forEach(t=>{t.onended=null;t.stop()});
   stream=pendingStream=null;video.srcObject=null;
   if(!warm||!tracker)retire();
@@ -215,46 +231,74 @@ function stopCamera(warm=false){
 }
 function useKeys(){if(stream||loading)stopCamera(true)}
 $('keyboard').onclick=useKeys;
-async function startCamera(){
+async function handModel(signal){
+  if(spareHand){
+    clearTimeout(retireTimer);
+    const hand=spareHand;spareHand=null;
+    return hand;
+  }
+  const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
+  const library=async()=>{
+    vision ||= await import(base+'vision_bundle.mjs');
+    visionFiles ||= await vision.FilesetResolver.forVisionTasks(base+'wasm');
+  };
+  const bytes=fetch(modelUrl('hand_landmarker'),{signal}).then(r=>{
+    if(!r.ok)throw new Error('Could not load hand model');
+    return r.arrayBuffer();
+  });
+  const [model]=await Promise.all([bytes,library()]);
+  if(signal.aborted)return null;
+  return loadModel(false,new Uint8Array(model));
+}
+async function startCamera(automatic=false){
   if(stream||loading)return;
-  ensure();
+  if(!automatic)ensure();
   if(learning)quiet();
   else{
     for(const id of pointers.keys())release('p'+id);
     pointers.clear();
   }
   const token=++cameraToken;loading=true;cameraUI();
-  if(!spareHand)say('Loading hand tracking… Choose Keyboard to cancel.',14000);
-  let hand=null,s=null;
+  let hand=null,s=null,timer;
   try{
-    if(spareHand){
-      clearTimeout(retireTimer);hand=spareHand;spareHand=null;
-    }else{
-      const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
-      vision ||= await import(base+'vision_bundle.mjs');
-      if(token!==cameraToken)return;
-      visionFiles ||= await vision.FilesetResolver.forVisionTasks(base+'wasm');
-      if(token!==cameraToken)return;
-      hand=await loadModel(false);
-      if(token!==cameraToken){hand.close();return}
-      say('Allow camera access to play with your hands.',15000);
-    }
-    // Ask for the camera's native framing. Never crop the image to fill the page.
+    if(!navigator.mediaDevices?.getUserMedia)throw new DOMException('Camera unavailable','NotFoundError');
     s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',resizeMode:{ideal:'none'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false});
-    if(token!==cameraToken){hand.close();s.getTracks().forEach(t=>t.stop());return}
+    if(token!==cameraToken){s.getTracks().forEach(t=>t.stop());return}
+    s.getVideoTracks()[0].onended=()=>{if(token===cameraToken)stopCamera()};
     pendingStream=s;video.srcObject=s;await video.play();
-    if(token!==cameraToken){hand.close();s.getTracks().forEach(t=>t.stop());return}
-    pendingStream=null;tracker=hand;stream=s;loading=false;
+    if(token!==cameraToken){s.getTracks().forEach(t=>t.stop());return}
+    pendingStream=null;stream=s;hideMessage();cameraUI();
+    // Some browsers allow audio once capturing. Others need a tap.
+    ensure();cameraPrompt();
+    modelDownload=new AbortController();
+    timer=setTimeout(()=>{
+      if(token===cameraToken&&loading){stopCamera();say('Hand tracking timed out. Play by touch or try Camera again.',4000)}
+    },45000);
+    hand=await handModel(modelDownload.signal);
+    if(token!==cameraToken){hand?.close();return}
+    modelDownload=null;tracker=hand;loading=false;
+    for(const part of new Set([cameraPart(0),cameraPart(1)]))requestBank(instruments[part]);
     if(spareFace){faces=spareFace;spareFace=null;nodStroke=new Stroke(.052,.035,285);pressed('nod',true);nodLabel()}
-    hideMessage();cameraUI();
-    s.getVideoTracks()[0].onended=()=>{if(stream===s)stopCamera()};
+    cameraUI();
   }catch(e){
     if(hand&&hand!==tracker)hand.close();s?.getTracks().forEach(t=>t.stop());
     if(token!==cameraToken)return;
-    stopCamera();say(e.name==='NotAllowedError'?'Camera blocked. Keyboard is ready.':e.name==='NotFoundError'?'No camera found. Keyboard is ready.':'Could not start tracking. Check your connection or use Keyboard.',4500)
-  }
+    stopCamera();
+    if(e.name==='NotAllowedError'||e.name==='NotFoundError'||e.name==='NotReadableError'){
+      say(automatic?'Play by touch or keyboard. Choose Camera to try again.':'Camera unavailable. Check your browser permissions.',2900);
+    }else say('Could not start tracking. Try Keyboard or tap Camera to retry.',4100);
+  }finally{clearTimeout(timer)}
 }
-cam.onclick=startCamera;
+cam.onclick=()=>startCamera(false);
+function startOnOpen(){
+  if(document.hidden){
+    const visible=()=>{
+      if(document.hidden)return;
+      document.removeEventListener('visibilitychange',visible);startCamera(true);
+    };
+    document.addEventListener('visibilitychange',visible);
+  }else startCamera(true);
+}
 video.addEventListener('resize',()=>{if(stream)resize()});
 icons.nod='M6 8a6 6 0 1 1 12 0v2a6 6 0 0 1-12 0zM9 20l3 2 3-2M10 8h.1M14 8h.1';
 $('nod').onclick=toggleNod;disableNod();

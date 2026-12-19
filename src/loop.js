@@ -53,6 +53,7 @@ function setTempo(value){
 }
 function beginTransport(t){
   if(running)return;
+  warmBacking();
   running=true;origin=t;nextTick=0;
   for(const l of layers){
     l.at=origin+l.offset;l.idx=0;l.turn=0;

@@ -263,3 +263,5 @@ for(const id of ['apart','together'])$(id).addEventListener('click',rememberSetu
 $('backingLevel').addEventListener('change',rememberSetup);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&panel.open&&$('mixPlay'))drawMixer()});
 loadSetup();loadLastJam();
+
+startOnOpen();

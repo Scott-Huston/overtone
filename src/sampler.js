@@ -1,16 +1,29 @@
 'use strict';
-// PCM is embedded so an instrument change never needs a network request or
-// an asynchronous decoder. Live and offline contexts can share the buffers.
+// Decode the tiny IMA ADPCM attacks synchronously on first use. This
+// sample path works even if all the optional audio downloads fail.
+const imaSteps=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+const imaIndex=[-1,-1,-1,-1,2,4,6,8];
 function sampleBuffer(c,row){
   if(row.buffer)return row.buffer;
-  const bytes=atob(row.pcm),n=bytes.length/2,buffer=c.createBuffer(1,n,row.rate||32000);
-  const floats=buffer.getChannelData(0);
-  for(let i=0;i<n;i++){
+  const bytes=row.values?null:atob(row.ima||row.pcm);
+  const size=row.values?.length??(row.ima?bytes.length*2:bytes.length/2);
+  const buffer=c.createBuffer(1,size,row.rate||32000),floats=buffer.getChannelData(0);
+  if(row.values){
+    floats.set(row.values);
+  }else if(row.ima){
+    let p=0,index=0;
+    for(let i=0;i<size;i++){
+      const byte=bytes.charCodeAt(i>>1),code=i%2?byte&15:byte>>4,step=imaSteps[index];
+      const diff=(step>>3)+(code&4?step:0)+(code&2?step>>1:0)+(code&1?step>>2:0);
+      p=clamp(p+(code&8?-diff:diff),-32768,32767);
+      index=clamp(index+imaIndex[code&7],0,88);
+      floats[i]=p/32768;
+    }
+  }else for(let i=0;i<size;i++){
     const v=bytes.charCodeAt(i*2)+bytes.charCodeAt(i*2+1)*256;
     floats[i]=(v>=32768?v-65536:v)/32768;
   }
-  row.buffer=buffer;
-  return buffer;
+  return row.buffer=buffer;
 }
 const closestNote=(bank,m)=>bank.reduce((a,r)=>Math.abs(r.n-m)<Math.abs(a.n-m)?r:a);
 // Level, release in seconds, vibrato rate, peak cents, and attack threshold.
@@ -52,8 +65,9 @@ function sampledVoice(b,e,t){
   const c=b.c,s=e.s,pluck=plucked(s);
   const violin=s==='violin';
   const [level,release,rate,cents,threshold]=articulation[s];
-  const hard=e.v>=threshold&&samples[s+'Hard']&&e.m>=samples[s+'Hard'][0].n-3&&e.m<=samples[s+'Hard'].at(-1).n+3;
-  const bank=samples[hard?s+'Hard':s];
+  const key=bankFor(s,e.m,e.v),hard=key!==s;
+  if(!b.layer||layerLevel(b.layer))requestBank(key);
+  const bank=samples[key]||samples[s];
   const v=gain(c,0,b.input),cut=c.createBiquadFilter();
   cut.type='lowpass';cut.Q.value=-3;cut.connect(v);
   if(s==='cloud'||s==='voice'||s==='velvet'){
