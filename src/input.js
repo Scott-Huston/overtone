@@ -26,7 +26,7 @@ function asChord(u){return !learning&&(u.style==='chords'||u.triad)}
 function noteLevel(u){
   const gain=u.v*(asChord(u)?.54:1)*(u.id.startsWith('f')?.64:.88);
   // Normalize the approximate combined power, including manually played chords.
-  const part=backing()&&fromKeys(u)?keyLevel/100/Math.sqrt(Math.max(1,keys.size)):1;
+  const part=backing()&&fromKeys(u)?keyLevel/100/Math.sqrt(Math.max(1,keyboardCount())):1;
   return gain*part*(handParts[u.part]?.level??100)/100;
 }
 // A note carries its own patch and expression through live play, looping and export.
@@ -187,9 +187,35 @@ function release(id){
 function releaseHands(part){
   for(const [id,u] of playable)if(id.startsWith('f')&&(!part||u.part===part))release(id);
 }
+// keys tracks physical presses. An empty heldChord waits for the first
+// release, so the player never has to press a fourth key to catch a triad.
+let heldChord=null;
+function keyboardCount(){
+  let count=keys.size;
+  if(heldChord)for(const code of heldChord)if(!keys.has(code))count++;
+  return count;
+}
+function showHold(){
+  pressed('holdChord',!!heldChord);
+  $('holdLabel').textContent=!heldChord?'Hold chord':heldChord.size?'Release':'Play chord';
+  label('holdChord',!heldChord?'Hold the current or next keyboard chord (1)':
+    heldChord.size?'Release held keys '+[...heldChord].map(code=>pianoKeys[keyCodes.indexOf(code)]).join(' ')+' (1)':
+    'Play and release a keyboard chord, or press 1 to cancel');
+}
+function toggleChord(){
+  if(learning)return;
+  if(heldChord){
+    for(const code of heldChord)if(!keys.has(code))release('k'+keyCodes.indexOf(code));
+    heldChord=null;
+    updatePartMix();
+  }else heldChord=new Set(keys);
+  showHold();
+}
+$('holdChord').onclick=toggleChord;
 function quiet(){
   for(const id of [...playable.keys()])release(id);
   keys.clear();pointers.clear();space=false;
+  heldChord=null;showHold();
 }
 function setReach(on){
   if(space===on)return;
@@ -230,6 +256,9 @@ window.addEventListener('keydown',e=>{
   if($('panel').open&&(!$('panel').classList.contains('mixer')||e.code==='Escape'||e.code==='Space'))return;
   if(e.code==='Escape'){if(document.body.classList.contains('focus'))fit();else panic();return}
   if(e.target.matches('select')&&!playable.size)return;
+  if(e.code==='Digit1'&&!learning&&!$('panel').open){
+    e.preventDefault();if(!e.repeat)toggleChord();return;
+  }
   if(e.code==='Space'){
     if(e.target.closest('button,input')&&!playable.size)return;
     e.preventDefault();if(!e.repeat)setReach(true);return
@@ -237,14 +266,20 @@ window.addEventListener('keydown',e=>{
   const k=keyCodes.indexOf(e.code);if(k<0||e.repeat)return;
   if(learning&&k>=notes.length)return;
   if((stream||loading)&&learning){say('Choose Keyboard to play along with the keys.',1400);return}
-  if(keys.has(e.code))return;
-  e.preventDefault();ensure();keys.add(e.code);updatePartMix();
+  // A fresh press can re-strike a held note or recover from a lost keyup.
+  // Auto-repeat was filtered above, so never suppress a new attack here.
+  e.preventDefault();ensure();release('k'+k);
+  keys.add(e.code);updatePartMix();
   const degree=learning?null:keyDegree(k);
   const lane=learning?k:degree-firstDegree;
   input('k'+k,xAt(lane),.28,.34,false,null,backing()&&e.shiftKey,degree);
 });
 window.addEventListener('keyup',e=>{
   if(e.code==='Space')setReach(false);
-  if(keys.delete(e.code)){release('k'+keyCodes.indexOf(e.code));updatePartMix()}
+  if(!keys.has(e.code))return;
+  if(heldChord?.size===0){heldChord=new Set(keys);showHold()}
+  keys.delete(e.code);
+  if(heldChord?.has(e.code))return;
+  release('k'+keyCodes.indexOf(e.code));updatePartMix();
 });
 window.addEventListener('blur',quiet);

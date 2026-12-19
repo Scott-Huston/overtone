@@ -16,6 +16,10 @@ Overtone turns a webcam into a musical instrument. Move a fingertip sideways to 
 
 Each of the four arrangements runs for 24 bars. Queue sections while playing or loop one for practice. The download button renders the whole arrangement as a stereo WAV, or the current four bars when **Loop section** is on.
 
+## Play a chord under a melody
+
+In Free play, press **1** or select **Hold chord**, play **A D G** together and release them. Now try **P O I U Y T**. Press **1** again to release the chord. This works with the camera on or off and avoids relying on the keyboard to register four simultaneous keys. Piano and guitar notes decay naturally. Use **Space** to strike them again.
+
 ## Run locally
 
 Open `index.html` in a modern browser, or serve this directory with `python3 -m http.server 8000 --bind 127.0.0.1` and visit [localhost](http://localhost:8000/). No build or package installation is required. The first load uses a compact set of recorded samples. Each instrument loads its full recordings in the background as you play.

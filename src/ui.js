@@ -146,6 +146,7 @@ $('help').onclick=()=>panelOpen('How to play',`
   <p>Your recordings repeat every four bars. Under a take’s instrument name, change All sections to Verse, Chorus or Bridge to hear it only there. Use Restore to bring back a removed take. Change BPM to practice at any speed. Each jam keeps its own layers, beat, scale and tempo. Your instrument and effects settings carry across jams. My loop is your separate space to start from scratch.</p>
   <h3>Play all 29 notes</h3>
   <p>In Free play, use <kbd>B</kbd> through <kbd>/</kbd> for the six bass notes, <kbd>A</kbd> through <kbd>'</kbd> for the middle eleven and <kbd>Q</kbd> through <kbd>]</kbd> for twelve higher notes. Each row goes up from left to right. Z X C V still play drums.</p>
+  <p>If some keys go silent over a chord, tap <kbd>1</kbd> or choose Hold chord. Play <kbd>A</kbd> <kbd>D</kbd> <kbd>G</kbd> together, then let go. Play a melody over the held chord. Tap <kbd>1</kbd> to release it. You can also hold a chord you’re already playing.</p>
   <p>Choose Scale &amp; range to change the starting octave of the home row. All 29 physical keys work with the camera on, even when the camera shows a smaller range.</p>
   <h3>Play in the air</h3>
   <p>Allow camera access to play in the air. If you see Tap for sound, tap it once. Keyboard turns off the camera and keeps your loop going. Use the expand button for a larger view.</p>

@@ -11,14 +11,14 @@
 <meta property="og:image" content="https://www.scotthuston.com/overtone/preview.jpg">
 <meta property="og:url" content="https://www.scotthuston.com/overtone/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="src/styles.css?v=2">
+<link rel="stylesheet" href="src/styles.css?v=3">
 <script src="audio/starter.js" defer></script>
 <script src="sounds/theremin.js" defer></script>
 <script src="src/startup.js?v=2" defer></script>
 <script src="src/base.js?v=2" defer></script>
 <script src="src/sampler.js?v=2" defer></script>
 <script src="src/audio.js?v=2" defer></script>
-<script src="src/input.js?v=2" defer></script>
+<script src="src/input.js?v=3" defer></script>
 <script src="src/loop.js?v=2" defer></script>
 <script src="src/drums.js?v=2" defer></script>
 <script src="src/camera.js?v=2" defer></script>
@@ -26,8 +26,8 @@
 <script src="src/jam.js?v=2" defer></script>
 <script src="src/arrangement.js?v=2" defer></script>
 <script src="src/form.js?v=2" defer></script>
-<script src="src/field.js?v=2" defer></script>
-<script src="src/ui.js?v=2" defer></script>
+<script src="src/field.js?v=3" defer></script>
+<script src="src/ui.js?v=3" defer></script>
 <script src="src/mixer.js?v=2" defer></script>
 </head>
 <body>
@@ -65,6 +65,7 @@
       <div class="dual" id="nodPair" hidden><button class="pill glass" id="nod" title="Use a head nod to strike all held notes" aria-pressed="false"></button><button class="glass" id="nodConfig" title="Set nod action" aria-label="Set nod action"><s-icon n="down"></s-icon></button></div>
       <div id="depth" hidden><span id="depthLabel">Vibrato</span><b><i id="reach"></i></b></div>
       <button id="calibrate" class="icon glass" hidden title="Set neutral hand distance" aria-label="Set neutral hand distance"><s-icon n="target"></s-icon></button>
+      <button id="holdChord" class="pill glass" aria-pressed="false" aria-keyshortcuts="1" title="Hold the current or next keyboard chord (1)"><span id="holdLabel">Hold chord</span><kbd aria-hidden="true">1</kbd></button>
       <button id="fit" class="icon glass" title="Expand instrument" aria-label="Expand instrument"><s-icon n="fit"></s-icon></button>
     </div>
   </div>

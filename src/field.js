@@ -158,6 +158,13 @@ function updateHint(inputs,t){
   else if(learning)msg=W<600?'Play each note as it lands':'Play one note at a time as it reaches the line';
   else if(loading)msg=stream?'Preparing hand tracking…':'Allow camera access or choose Keyboard';
   else if(nearEdge)msg='Move back to fit your hand';
+  else if(inputs.length>=3&&inputs.every(fromKeys)&&
+          inputs.filter(u=>u.degree>=homeKeys.length).length===1){
+    // An upper note can double a chord tone without changing the chord name.
+    const low=inputs.filter(u=>u.degree<homeKeys.length).flatMap(displayedNotes);
+    const high=inputs.find(u=>u.degree>=homeKeys.length);
+    msg=(stream?icon('keyboard')+' ':'')+(chordName(low)||low.slice(0,3).map(name).join(' '))+' · '+name(high.m);
+  }
   else if(splitActive()&&inputs.length){
     const parts=[];
     for(const part of ['left','right','keys']){
@@ -168,7 +175,7 @@ function updateHint(inputs,t){
     }
     msg=parts.join(' &nbsp; ');
   }
-  else if(backing()&&keys.size){
+  else if(backing()&&inputs.some(fromKeys)){
     const describe=part=>{
       const ns=[...new Set(part.flatMap(displayedNotes))].sort((a,b)=>a-b);
       return chordName(ns)||ns.slice(0,3).map(name).join(' ');

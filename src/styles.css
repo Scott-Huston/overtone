@@ -600,3 +600,18 @@ body:has(#track.withChords):not(.camera) #toast{bottom:39%}
 #stage:has(#camState:not([hidden])) #hint{visibility:hidden}
 #stage:has(#camPrompt:not([hidden])) #toast{bottom:53%}
 #cam[aria-busy=true]{cursor:default}
+/* The chord pedal is for physical keyboards. */
+#holdChord{height:37px;font-size:13px;padding:0 11px}
+#holdChord kbd{min-width:20px;height:21px;font-size:11px}
+#holdChord[aria-pressed=true]{color:var(--mint);background:#163530;border-color:#6fdecf60}
+main:has(#learn[aria-pressed=true]) #holdChord{display:none}
+@media(pointer:coarse),(max-width:540px){
+  #holdChord[aria-pressed=false]{display:none}
+}
+@media(max-width:740px){
+  .camera #holdChord[aria-pressed=false]{display:none}
+  #holdChord[aria-pressed=true]{position:absolute;top:48px;right:0}
+}
+@media(min-width:741px) and (max-width:1120px){
+  .camera #holdChord[aria-pressed=false]{display:none}
+}
