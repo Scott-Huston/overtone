@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101012">
+<title>Overtone · Hand theremin</title>
+<meta name="description" content="Play music with your hands, keyboard or touch. Pick an instrument, improvise over four original jams and record your own loops.">
+<meta property="og:title" content="Overtone · Hand theremin">
+<meta property="og:description" content="Play music with your hands, keyboard or touch. Pick an instrument, improvise over four original jams and record your own loops.">
+<meta property="og:image" content="https://www.scotthuston.com/overtone/preview.jpg">
+<meta property="og:url" content="https://www.scotthuston.com/overtone/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="src/styles.css">
+<script src="src/startup.js" defer></script>
+<script src="sounds/theremin.js" defer data-bank></script>
+<script src="sounds/kit.js" defer data-bank></script>
+<script src="sounds/bass.js" defer data-bank></script>
+<script src="sounds/fluteHard.js" defer data-bank></script>
+<script src="sounds/voice.js" defer data-bank></script>
+<script src="sounds/flute.js" defer data-bank></script>
+<script src="sounds/trumpet.js" defer data-bank></script>
+<script src="sounds/trumpetHard.js" defer data-bank></script>
+<script src="sounds/velvet.js" defer data-bank></script>
+<script src="sounds/organ.js" defer data-bank></script>
+<script src="sounds/violin.js" defer data-bank></script>
+<script src="sounds/sax.js" defer data-bank></script>
+<script src="sounds/saxHard.js" defer data-bank></script>
+<script src="sounds/cloud.js" defer data-bank></script>
+<script src="sounds/pianoHard.js" defer data-bank></script>
+<script src="sounds/piano.js" defer data-bank></script>
+<script src="sounds/guitar.js" defer data-bank></script>
+<script src="src/base.js" defer></script>
+<script src="src/sampler.js" defer></script>
+<script src="src/audio.js" defer></script>
+<script src="src/input.js" defer></script>
+<script src="src/loop.js" defer></script>
+<script src="src/drums.js" defer></script>
+<script src="src/camera.js" defer></script>
+<script src="src/songs.js" defer></script>
+<script src="src/jam.js" defer></script>
+<script src="src/arrangement.js" defer></script>
+<script src="src/form.js" defer></script>
+<script src="src/field.js" defer></script>
+<script src="src/ui.js" defer></script>
+<script src="src/mixer.js" defer></script>
+</head>
+<body>
+<div id="startup">
+  <img src="icon.svg" alt="" width="66" height="66">
+  <h1>Overtone</h1>
+  <div id="loadMessage" role="status">Loading instruments…</div>
+  <progress aria-label="Instrument loading progress" value="0" max="17"></progress>
+  <a href="./" hidden>Try again</a>
+  <noscript>Turn on JavaScript to play Overtone.</noscript>
+</div>
+<main inert>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" id="logo" aria-hidden="true"></svg>Overtone<small id="subbrand">Hand theremin</small></div>
+  <nav aria-label="Play mode">
+    <button id="free" aria-pressed="true"><s-icon n="wave"></s-icon>Free play</button>
+    <button id="learn" aria-pressed="false"><s-icon n="music"></s-icon>Play along</button>
+  </nav>
+  <div class="mix">
+    <button id="jams" title="Jam tracks and layer mixer" aria-haspopup="dialog"><s-icon n="jams"></s-icon>Jams</button>
+    <button class="icon" id="mute" title="Mute" aria-label="Mute"><s-icon n="vol"></s-icon></button>
+    <input type="range" min="0" max="100" value="56" id="volume" aria-label="Master volume">
+    <button class="icon" id="help" title="How to play" aria-label="How to play"><s-icon n="help"></s-icon></button>
+  </div>
+</header>
+<section class="stage" id="stage" aria-label="Play notes by dragging across the instrument" tabindex="0">
+  <div id="surface">
+    <video muted playsinline id="video"></video>
+  <canvas id="field"></canvas>
+  <div id="lanes" aria-hidden="true"></div>
+  </div>
+  <div class="bar">
+    <div class="sourceLine">
+      <div id="sources" role="group" aria-label="Instrument input">
+        <button id="keyboard" aria-pressed="true" title="Play with the keyboard or by touch"><s-icon n="keyboard"></s-icon>Keyboard</button>
+        <button id="cam" aria-pressed="false" title="Play with your hands on camera"><s-icon n="camera"></s-icon><span id="camText">Camera</span></button>
+      </div>
+    </div>
+    <div id="hint"></div>
+    <div id="notice" role="status" hidden></div>
+    <div class="row">
+      <div class="dual" id="nodPair" hidden><button class="pill glass" id="nod" title="Use a head nod to strike all held notes" aria-pressed="false"></button><button class="glass" id="nodConfig" title="Set nod action" aria-label="Set nod action"><s-icon n="down"></s-icon></button></div>
+      <div id="depth" hidden><span id="depthLabel">Vibrato</span><b><i id="reach"></i></b></div>
+      <button id="calibrate" class="icon glass" hidden title="Set neutral hand distance" aria-label="Set neutral hand distance"><s-icon n="target"></s-icon></button>
+      <button id="fit" class="icon glass" title="Expand instrument" aria-label="Expand instrument"><s-icon n="fit"></s-icon></button>
+    </div>
+  </div>
+  <div id="toast" role="status" hidden></div>
+</section>
+<section class="tools" aria-label="Sound controls">
+  <div id="distribution" role="group" aria-label="Camera instruments" hidden>
+    <button id="together" aria-pressed="true" title="Use one instrument for both hands">Shared</button>
+    <button id="apart" aria-pressed="false" title="Choose a different instrument and play style for each hand">Split hands</button>
+  </div>
+  <button id="leftSound" class="dial instrument handDial" hidden>
+    <i class="handMark" aria-hidden="true">L</i><span><small id="leftStyle">Chords</small><b id="leftName">Piano</b></span><s-icon n="down"></s-icon>
+  </button>
+  <button id="rightSound" class="dial instrument handDial" hidden>
+    <i class="handMark" aria-hidden="true">R</i><span><small id="rightStyle">Melody</small><b id="rightName">Violin</b></span><s-icon n="down"></s-icon>
+  </button>
+  <button id="camSound" class="dial instrument" hidden>
+    <s-icon n="camera"></s-icon><span><small>Camera</small><b id="camSoundName">Violin</b></span><s-icon n="down"></s-icon>
+  </button>
+  <button id="sound" class="dial instrument">
+    <s-icon n="keyboard"></s-icon>
+    <svg viewBox="0 0 44 38" class="glyph" style="color:#ff8c75" id="toneIcon"></svg>
+    <span><small id="sourceName">Keyboard instrument</small><b id="soundName">Piano</b></span><s-icon n="down"></s-icon>
+  </button>
+  <button id="scale" class="dial">
+    <svg viewBox="0 0 44 38" class="glyph" style="color:#b09bfd" stroke-width="3"><path d="M3 28v4m6-10v10m6-19v19m6-15v15m6-24v24m6-20v20m6-28v28"/></svg>
+    <span><small>Scale</small><b id="scaleName">C pentatonic</b></span><s-icon n="down"></s-icon>
+  </button>
+  <button id="mode" class="dial">
+    <svg viewBox="0 0 44 38" class="glyph" style="color:#7fdfcf" stroke-width="2.1"><path d="M16 33c-5-3-6-9-10-14-2-3 2-6 5-3l4 4-3-12c-.6-3.2 4-4.5 5-1l2.5 9L19 5c0-3.5 5-3.5 5 0l.5 11 1.6-9c.7-3.7 5.4-2.3 5 .9l-1.4 10 3.2-6c1.6-3.1 6-1 4.5 2L33 25q-1 5-5 8"/><path d="M15 20q7-2 10 5"/></svg>
+    <span><small>Play style</small><b id="modeName">Every finger</b></span><s-icon n="down"></s-icon>
+  </button>
+  <button id="effects" class="dial">
+    <svg viewBox="0 0 44 38" class="glyph" style="color:#efb573" stroke-width="2.2"><path d="M9 4v13m0 9v8M22 4v6m0 8v16M35 4v15m0 8v7"/><circle cx="9" cy="22" r="4"/><circle cx="22" cy="14" r="4"/><circle cx="35" cy="23" r="4"/></svg>
+    <span><small>Effects</small><b id="fxName">Reverb &amp; echo</b></span><s-icon n="down"></s-icon>
+  </button>
+  <label id="keyboardMix" for="backingLevel" hidden>
+    <span><s-icon n="keyboard"></s-icon>Keyboard level <output id="backingValue" for="backingLevel">22%</output></span>
+    <input id="backingLevel" type="range" min="0" max="100" value="22" aria-label="Keyboard level in camera mode">
+  </label>
+</section>
+<section id="loop" class="loop" aria-label="Loop studio">
+  <button class="action" id="rec"><s-icon n="record"></s-icon>Record loop</button>
+  <div id="track" aria-hidden="true"></div><button id="status" title="Open the layer mixer" aria-haspopup="dialog" aria-live="polite">4 bars</button>
+  <div class="row">
+    <button id="play" class="icon" title="Play loop" aria-label="Play loop" disabled><s-icon n="play"></s-icon></button>
+    <button id="undo" class="icon" title="Undo layer" aria-label="Undo layer" disabled><s-icon n="undo"></s-icon></button>
+    <button id="save" class="icon" title="Save loop as WAV" aria-label="Save loop as WAV" disabled><s-icon n="save"></s-icon></button>
+  </div>
+  <div class="sep"></div>
+  <div class="dual" id="beatPair"><button class="ghost" id="beat" aria-pressed="false" title="Toggle backing beat"><s-icon n="drum"></s-icon>Beat</button><button class="ghost" id="kit" title="Drum machine and grooves" aria-label="Drum machine and grooves"><s-icon n="down"></s-icon></button></div>
+  <button id="tempo" title="Change tempo"><span>96</span><small>BPM</small><s-icon n="down"></s-icon></button>
+</section>
+<section id="songbar" class="loop" aria-label="Play along" hidden>
+  <select id="song" aria-label="Song"></select>
+  <select id="diff" aria-label="Difficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select>
+  <label><input type="checkbox" id="guide" checked>Guide melody</label>
+  <span id="score"></span>
+  <button class="action" id="start">Start song</button>
+</section>
+</main>
+<dialog id="panel"><div class="title"><h2 id="panelTitle"></h2><button class="icon" id="close" aria-label="Close"><s-icon n="close"></s-icon></button></div><div id="options"></div></dialog>
+</body>
+</html>
